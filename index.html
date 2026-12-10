@@ -1165,7 +1165,7 @@ input,textarea,select{font-size:14px;padding:9px 10px}
 
 <script>
 /* ===== VERSÃO DO APP — aumente a cada atualização publicada ===== */
-const APP_VERSAO="15.20";
+const APP_VERSAO="15.21";
 const APP_DATA_VERSAO="15/11/2026";
 const STORAGE_KEY="controle_viagens_dados";
 const PLACES_KEY="controle_viagens_lugares";
@@ -3484,7 +3484,7 @@ $("modalMala").addEventListener("click",e=>{
 <script>
 /* ===== v7.6: 💸 gastos durante a viagem (foto da notinha soma sozinho) ===== */
 const GASTO_CATS=[["comida","🍽️","Comida"],["sobremesa","🍦","Sorvete / sobremesa"],["mercado","🛒","Supermercado / mercado"],["combustivel","⛽","Combustível"],["passeio","🎟️","Passeio / ingresso"],["compras","🛍️","Compras / lembrancinha"],["transporte","🚕","Transporte (Uber, táxi…)"],["pedagio","🛣️","Pedágio / estacionamento"],["farmacia","💊","Farmácia"],["hotel","🏨","Hospedagem"],["outros","💸","Outros"]];
-const GASTO_PALAVRAS=[[/ped[aá]gio|estacionamento|sem parar|conectcar|veloe|autoban|arteris|ecovias|ccr\b/i,"pedagio"],[/posto|combust|gasolina|etanol|diesel|shell|ipiranga|petrobras|\bbr\b|ale combust|litros?/i,"combustivel"],[/drogaria|farm[aá]cia|droga ?raia|pacheco|pague menos|drogasil/i,"farmacia"],[/supermercado|mercado|atacad|hortifruti|sacol[aã]o|feira livre|a[cç]ougue/i,"mercado"],[/sorvete|sobremesa|a[cç]a[ií]|picol[eé]|gelato|milk ?shake|doceria|confeitaria|cacau show|kopenhagen|casquinha|sundae/i,"sobremesa"],[/restaurante|lanchonete|padaria|pizzaria|churrascaria|bar\b|caf[eé]|lanche|refei|mc ?donald|burger|habib|spoleto|subway|pastel/i,"comida"],[/ped[aá]gio|uber|99|taxi|t[aá]xi|estacionamento|[oô]nibus|metr[oô]|passagem/i,"transporte"],[/ingresso|parque|beto carrero|museu|passeio|teleférico|unipraias|cinema/i,"passeio"],[/hotel|pousada|hosped/i,"hotel"],[/loja|magazine|lembran|souvenir|presente/i,"compras"]];
+const GASTO_PALAVRAS=[[/ped[aá]gio|estacionamento|sem parar|conectcar|veloe|autoban|arteris|ecovias|ccr\b/i,"pedagio"],[/posto|combust|gasolina|etanol|diesel|shell|ipiranga|petrobras|\bbr\b|ale combust|litros?/i,"combustivel"],[/drogaria|farm[aá]cia|droga ?raia|pacheco|pague menos|drogasil/i,"farmacia"],[/supermercado|mercado|atacad|hortifruti|sacol[aã]o|feira livre|a[cç]ougue/i,"mercado"],[/sorvete|sobremesa|a[cç]a[ií]|picol[eé]|gelato|milk ?shake|doceria|confeitaria|cacau show|kopenhagen|casquinha|sundae/i,"sobremesa"],[/restaurante|lanchonete|padaria|pizzaria|churrascaria|bar\b|caf[eé]|lanche|refei|almo[cç]o|jantar|\bjanta\b|ceia|marmit|self ?service|buffet|caf[eé] da manh|mc ?donald|burger|habib|spoleto|subway|pastel/i,"comida"],[/ped[aá]gio|uber|99|taxi|t[aá]xi|estacionamento|[oô]nibus|metr[oô]|passagem/i,"transporte"],[/ingresso|parque|beto carrero|museu|passeio|teleférico|unipraias|cinema/i,"passeio"],[/hotel|pousada|hosped/i,"hotel"],[/loja|magazine|lembran|souvenir|presente/i,"compras"]];
 let gastosId=null;
 function gastosDe(t){return t.despesas||(t.despesas=[])}
 function catsDaViagem(t){const sem=t&&["excursao","onibus","aviao"].includes(t.tipoViagem);return sem?GASTO_CATS.filter(c=>c[0]!=="combustivel"&&c[0]!=="pedagio"):GASTO_CATS}
@@ -3515,10 +3515,24 @@ function lerNotinha(txt){
  const k=(GASTO_PALAVRAS.find(([re])=>re.test(T))||[])[1];r.cat=k||"outros";
  return r;
 }
+/* v15.21: sugestão de refeição pelo horário (05–10 café da manhã, 11–15 almoço, 15–18 lanche, 18–22 jantar) */
+function refeicaoDaHora(d=new Date()){const h=d.getHours()+d.getMinutes()/60;
+ if(h>=5&&h<10)return"Café da manhã";if(h>=10&&h<11)return"Lanche da manhã";if(h>=11&&h<15)return"Almoço";if(h>=15&&h<18)return"Lanche da tarde";if(h>=18&&h<22)return"Jantar";return"Lanche da noite"}
+function refeicaoChipsHTML(){const ag=refeicaoDaHora();
+ const L=[["Café da manhã","☕","comida"],["Almoço","🍽️","comida"],["Lanche","🥪","comida"],["Jantar","🍽️","comida"],["Sorvete","🍦","sobremesa"]];
+ const sug=L.find(x=>x[0]===ag)||L.find(x=>ag.startsWith("Lanche")&&x[0]==="Lanche");
+ const ordem=sug?[sug,...L.filter(x=>x!==sug)]:L;
+ return `<div style="font-size:12px;color:var(--muted);margin:8px 0 2px">Foi o quê? Toque para preencher${sug?" (sugestão pela hora: "+sug[0].toLowerCase()+")":""}:</div><div class="gastoChips" id="gfRef">${ordem.map(x=>`<button type="button" class="${x===sug?"on":""}" data-gf-ref="${x[0]}" data-gf-refcat="${x[2]}">${x[1]} ${x[0]}</button>`).join("")}</div>`}
+$("modalGastos").addEventListener("click",e=>{const b=e.target.closest("[data-gf-ref]");if(!b||!gastoRascunho)return;
+ const d=$("gfDesc");if(d)d.value=b.dataset.gfRef;
+ const cat=b.dataset.gfRefcat;if(catsDaViagem(viagens.find(x=>x.id===gastosId)).some(c=>c[0]===cat)){gastoRascunho.cat=cat;document.querySelectorAll("[data-gf-cat]").forEach(x=>x.classList.toggle("on",x.dataset.gfCat===cat))}
+ document.querySelectorAll("[data-gf-ref]").forEach(x=>x.classList.toggle("on",x===b));
+ const v=$("gfValor");if(v&&!v.value)v.focus()});
 let gastoEditando=null,gastoRascunho=null;
 function mostrarFormGasto(g,idx){
  const __cats=catsDaViagem(viagens.find(x=>x.id===gastosId));gastoRascunho={...g,cat:g.cat||"outros",data:g.data||localDate()};if(!__cats.some(c=>c[0]===gastoRascunho.cat))gastoRascunho.cat=gastoRascunho.cat==="pedagio"?"transporte":"outros";gastoEditando=idx==null?null:idx;
  $("gastoForm").innerHTML=`<div class="gastoFormBox"><div class="grid"><div><label style="font-size:12px;color:var(--muted)">Onde / o quê</label><input id="gfDesc" placeholder="Ex.: Posto Graal, almoço" value="${esc(gastoRascunho.desc||"")}"></div><div><label style="font-size:12px;color:var(--muted)">Valor (R$)</label><input id="gfValor" inputmode="decimal" placeholder="0,00" value="${gastoRascunho.valor?fmtBR(gastoRascunho.valor):""}"></div></div>
+ ${(idx==null&&!g.desc)?refeicaoChipsHTML():""}
  <div class="gastoChips">${__cats.map(c=>`<button type="button" class="${c[0]===gastoRascunho.cat?"on":""}" data-gf-cat="${c[0]}">${c[1]} ${c[2]}</button>`).join("")}</div>
  <div><label style="font-size:12px;color:var(--muted)">Data</label><input id="gfData" type="date" value="${gastoRascunho.data}"></div>
  <div class="actions" style="margin-top:8px"><button type="button" class="btn" id="gfSalvar">💾 Salvar gasto</button><button type="button" class="btn secondary" id="gfCancelar">Cancelar</button></div></div>`;
@@ -3530,6 +3544,7 @@ $("modalGastos").addEventListener("click",e=>{
  if(e.target.id==="gfSalvar"){
   const t=viagens.find(x=>x.id===gastosId);if(!t)return;const valor=numBR($("gfValor").value);if(!(valor>0)){alert("Coloque o valor do gasto.");$("gfValor").focus();return}
   const g={...gastoRascunho,desc:$("gfDesc").value.trim(),valor,data:$("gfData").value||localDate()};
+  if(g.cat==="outros"){const T=semAcento(g.desc).toLowerCase(),k=(GASTO_PALAVRAS.find(([re])=>re.test(T))||[])[1];if(k&&catsDaViagem(t).some(c=>c[0]===k))g.cat=k}
   if(gastoEditando==null)gastosDe(t).push(g);else gastosDe(t)[gastoEditando]=g;
   $("gastoForm").innerHTML="";$("gastoStatus").textContent="";salvarGastos();avisar(`💸 ${money(valor)} ${gastoEditando==null?"somado nos gastos":"atualizado"}.`);
  }
