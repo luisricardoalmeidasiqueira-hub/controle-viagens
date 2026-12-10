@@ -1165,7 +1165,7 @@ input,textarea,select{font-size:14px;padding:9px 10px}
 
 <script>
 /* ===== VERSÃO DO APP — aumente a cada atualização publicada ===== */
-const APP_VERSAO="15.21";
+const APP_VERSAO="15.22";
 const APP_DATA_VERSAO="15/11/2026";
 const STORAGE_KEY="controle_viagens_dados";
 const PLACES_KEY="controle_viagens_lugares";
@@ -3501,7 +3501,7 @@ function renderGastos(){
  const t=viagens.find(x=>x.id===gastosId);if(!t)return;const L=gastosDe(t);const tot=totalGastos(t);
  const porCat={};L.forEach(g=>{porCat[g.cat]=(porCat[g.cat]||0)+(Number(g.valor)||0)});
  $("gastoTotal").innerHTML=`<small>Total gasto na viagem</small><b>${money(tot)}</b>${Object.keys(porCat).length?`<div class="gastoCats">${Object.entries(porCat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<span>${catInfo(k)[1]} ${money(v)}</span>`).join("")}</div>`:""}`;
- $("gastoLista").innerHTML=L.length?[...L].map((g,i)=>({g,i})).sort((a,b)=>(b.g.data||"").localeCompare(a.g.data||"")||b.i-a.i).map(({g,i})=>`<div class="gastoItem"><span class="gastoIc">${gastoEmoji(g)}</span><div class="gastoInfo"><b>${esc(g.desc||catInfo(g.cat)[2])}</b><small>${catInfo(g.cat)[1]} ${catInfo(g.cat)[2]}${g.data?" • "+dataSem(g.data):""}${g.pag&&window.pagTxt?" • "+pagTxt(g.pag):""}</small></div><span class="gastoValor">${money(g.valor)}</span><div class="gastoBtns">${g.foto?`<button type="button" data-gasto-foto="${i}" aria-label="Ver a notinha" title="Ver a notinha">🧾</button>`:""}<button type="button" data-gasto-edit="${i}" aria-label="Editar">✏️</button><button type="button" data-gasto-del="${i}" aria-label="Apagar">🗑️</button></div></div>`).join(""):`<div class="empty">Nenhum gasto ainda. Tire foto da notinha (posto, restaurante, pedágio...) e o app vai somando.</div>`;
+ $("gastoLista").innerHTML=L.length?[...L].map((g,i)=>({g,i})).sort((a,b)=>(b.g.data||"").localeCompare(a.g.data||"")||b.i-a.i).map(({g,i})=>`<div class="gastoItem"><span class="gastoIc">${gastoEmoji(g)}</span><div class="gastoInfo"><b>${esc(g.desc||catInfo(g.cat)[2])}</b><small>${catInfo(g.cat)[1]} ${catInfo(g.cat)[2]}${g.data?" • "+dataSem(g.data)+(g.hora?" às "+g.hora:""):""}${g.pag&&window.pagTxt?" • "+pagTxt(g.pag):""}</small></div><span class="gastoValor">${money(g.valor)}</span><div class="gastoBtns">${g.foto?`<button type="button" data-gasto-foto="${i}" aria-label="Ver a notinha" title="Ver a notinha">🧾</button>`:""}<button type="button" data-gasto-edit="${i}" aria-label="Editar">✏️</button><button type="button" data-gasto-del="${i}" aria-label="Apagar">🗑️</button></div></div>`).join(""):`<div class="empty">Nenhum gasto ainda. Tire foto da notinha (posto, restaurante, pedágio...) e o app vai somando.</div>`;
 }
 function salvarGastos(){try{save()}catch(e){alert("A memória do celular está cheia. Apague fotos de notinhas antigas.")}renderGastos();render()}
 function lerNotinha(txt){
@@ -3516,6 +3516,7 @@ function lerNotinha(txt){
  return r;
 }
 /* v15.21: sugestão de refeição pelo horário (05–10 café da manhã, 11–15 almoço, 15–18 lanche, 18–22 jantar) */
+function horaAgora(){const d=new Date();return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
 function refeicaoDaHora(d=new Date()){const h=d.getHours()+d.getMinutes()/60;
  if(h>=5&&h<10)return"Café da manhã";if(h>=10&&h<11)return"Lanche da manhã";if(h>=11&&h<15)return"Almoço";if(h>=15&&h<18)return"Lanche da tarde";if(h>=18&&h<22)return"Jantar";return"Lanche da noite"}
 function refeicaoChipsHTML(){const ag=refeicaoDaHora();
@@ -3534,7 +3535,7 @@ function mostrarFormGasto(g,idx){
  $("gastoForm").innerHTML=`<div class="gastoFormBox"><div class="grid"><div><label style="font-size:12px;color:var(--muted)">Onde / o quê</label><input id="gfDesc" placeholder="Ex.: Posto Graal, almoço" value="${esc(gastoRascunho.desc||"")}"></div><div><label style="font-size:12px;color:var(--muted)">Valor (R$)</label><input id="gfValor" inputmode="decimal" placeholder="0,00" value="${gastoRascunho.valor?fmtBR(gastoRascunho.valor):""}"></div></div>
  ${(idx==null&&!g.desc)?refeicaoChipsHTML():""}
  <div class="gastoChips">${__cats.map(c=>`<button type="button" class="${c[0]===gastoRascunho.cat?"on":""}" data-gf-cat="${c[0]}">${c[1]} ${c[2]}</button>`).join("")}</div>
- <div><label style="font-size:12px;color:var(--muted)">Data</label><input id="gfData" type="date" value="${gastoRascunho.data}"></div>
+ <div class="grid"><div><label style="font-size:12px;color:var(--muted)">Data</label><input id="gfData" type="date" value="${gastoRascunho.data}"></div><div><label style="font-size:12px;color:var(--muted)">Hora</label><input id="gfHora" type="time" value="${gastoRascunho.hora||(idx==null?horaAgora():"")}"></div></div>
  <div class="actions" style="margin-top:8px"><button type="button" class="btn" id="gfSalvar">💾 Salvar gasto</button><button type="button" class="btn secondary" id="gfCancelar">Cancelar</button></div></div>`;
  setTimeout(()=>{const el=gastoRascunho&&(gastoRascunho.valor?$("gfDesc"):$("gfValor"));if(el)el.focus()},150);
 }
@@ -3544,6 +3545,8 @@ $("modalGastos").addEventListener("click",e=>{
  if(e.target.id==="gfSalvar"){
   const t=viagens.find(x=>x.id===gastosId);if(!t)return;const valor=numBR($("gfValor").value);if(!(valor>0)){alert("Coloque o valor do gasto.");$("gfValor").focus();return}
   const g={...gastoRascunho,desc:$("gfDesc").value.trim(),valor,data:$("gfData").value||localDate()};
+  g.hora=($("gfHora")&&$("gfHora").value)||"";
+  if(!g.desc&&g.hora&&(g.cat==="outros"||g.cat==="comida")){const [hh,mm]=g.hora.split(":").map(Number);g.desc=refeicaoDaHora(new Date(2000,0,1,hh||0,mm||0));g.cat="comida"}
   if(g.cat==="outros"){const T=semAcento(g.desc).toLowerCase(),k=(GASTO_PALAVRAS.find(([re])=>re.test(T))||[])[1];if(k&&catsDaViagem(t).some(c=>c[0]===k))g.cat=k}
   if(gastoEditando==null)gastosDe(t).push(g);else gastosDe(t)[gastoEditando]=g;
   $("gastoForm").innerHTML="";$("gastoStatus").textContent="";salvarGastos();avisar(`💸 ${money(valor)} ${gastoEditando==null?"somado nos gastos":"atualizado"}.`);
