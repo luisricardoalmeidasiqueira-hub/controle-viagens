@@ -1165,7 +1165,7 @@ input,textarea,select{font-size:14px;padding:9px 10px}
 
 <script>
 /* ===== VERSÃO DO APP — aumente a cada atualização publicada ===== */
-const APP_VERSAO="15.22";
+const APP_VERSAO="15.23";
 const APP_DATA_VERSAO="15/11/2026";
 const STORAGE_KEY="controle_viagens_dados";
 const PLACES_KEY="controle_viagens_lugares";
@@ -3367,6 +3367,25 @@ function ligarSugestaoCidade(inp){
    const todos=[...new Set([...locais,...rede])].slice(0,7);mostra(todos)}catch(e){}},300)});
  inp.addEventListener("blur",()=>setTimeout(fecha,180));inp.addEventListener("keydown",e=>{if(e.key==="Escape")fecha()})}
 ["fCidade","cidadeBusca","cCidade"].forEach(id=>ligarSugestaoCidade($(id)));
+/* v15.23: parcelas com valor fixo e a última com o que sobrar (ex.: 720 = 4 x 150 + 120) */
+(function(){const cfg=$("parcelamentoInfo");if(!cfg)return;
+ cfg.insertAdjacentHTML("afterend",`<div id="apFixoBox" style="margin-top:8px;padding:10px;border:1px dashed var(--line);border-radius:12px"><label for="apFixoValor" style="font-size:13px;font-weight:700">🎯 Quero parcelas de um valor e a última com o que sobrar</label><div style="display:flex;gap:8px;align-items:center;margin-top:6px"><span>R$</span><input id="apFixoValor" class="moneyInput" type="text" inputmode="decimal" placeholder="Ex.: 150,00" autocomplete="off" style="flex:1"><button type="button" class="btn secondary" id="apFixoAplicar">Aplicar</button></div><div id="apFixoInfo" style="font-size:13px;margin-top:6px"></div></div>`);
+ $("apFixoAplicar").addEventListener("click",()=>{const out=$("apFixoInfo");out.style.color="";
+  const v=numBR($("apFixoValor").value),n=parcelasForm.length;
+  if(!parcelasAtivas||n<2){out.style.color="#C62828";out.textContent="Primeiro coloque o valor total, o número de parcelas e o 1º vencimento.";return}
+  if(!(v>0)){out.style.color="#C62828";out.textContent="Digite o valor da parcela, por exemplo 150,00.";return}
+  const total=totalParcelarForm(),abertas=parcelasForm.map((q,i)=>i).filter(i=>!parcelasForm[i].pago),ult=abertas[abertas.length-1];
+  if(abertas.length<2){out.style.color="#C62828";out.textContent="Só tem uma parcela em aberto, não precisa ajustar.";return}
+  const jaPago=parcelasForm.filter(q=>q.pago).reduce((a,q)=>a+numBR(q.valor),0),demais=abertas.length-1;
+  if(jaPago+v*demais>total+0.009){out.style.color="#C62828";out.textContent="⚠️ "+demais+" parcelas de "+money(v)+" passam do total de "+money(total)+". Use um valor menor.";return}
+  abertas.forEach(i=>{const q=parcelasForm[i];if(i===ult){q.fixo=false}else{q.valor=v;q.fixo=true}});
+  sincronizarParcelas();const u=parcelasForm[ult];
+  out.textContent="✅ "+demais+" parcela"+(demais>1?"s":"")+" de "+money(v)+" e a última de "+money(u.valor)+".";});
+})();
+/* v15.23: ao sair do campo de valor da parcela, grava a mudança mesmo que o celular não envie o evento "change" */
+$("parcelasAbas").addEventListener("focusout",e=>{const inp=e.target.closest("[data-aba-valor]");if(!inp)return;
+ const i=Number(inp.dataset.abaValor),p=parcelasForm[i];if(!p)return;const v=Math.max(numBR(inp.value),0);
+ if(Math.abs(v-numBR(p.valor))>0.004){p.valor=v;p.fixo=true;abaAberta=i;sincronizarParcelas(true)}});
 /* v15.13: pergunta própria do app (aparece na tela; o celular não consegue esconder como faz com o confirm do navegador) */
 function pergunta(msg,ok){return new Promise(res=>{
  const cs=getComputedStyle(document.body);let bg=cs.backgroundColor;if(!bg||/rgba\(0, 0, 0, 0\)|transparent/.test(bg))bg="#fff";
