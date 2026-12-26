@@ -1165,7 +1165,7 @@ input,textarea,select{font-size:14px;padding:9px 10px}
 
 <script>
 /* ===== VERSÃO DO APP — aumente a cada atualização publicada ===== */
-const APP_VERSAO="15.23";
+const APP_VERSAO="15.24";
 const APP_DATA_VERSAO="15/11/2026";
 const STORAGE_KEY="controle_viagens_dados";
 const PLACES_KEY="controle_viagens_lugares";
@@ -1375,7 +1375,8 @@ $("formViagem").onsubmit=e=>{
  if(obj.modoPagamento==="parcelado"){if(obj.numeroParcelas<2){alert("Informe pelo menos 2 parcelas.");return}if(!obj.primeiroVencimento){alert("Informe o primeiro vencimento.");return}obj.entrada=entradaForm();obj.dataEntrada=obj.entrada?($("fDataEntrada").value||""):"";if(obj.entrada>obj.valorTotal){alert("A entrada não pode ser maior que o valor total.");return}obj.parcelas=gerarParcelas(Math.max(obj.valorTotal-obj.entrada,0),obj.numeroParcelas,obj.primeiroVencimento,parcelasForm);obj.valorPago=somaPagoViagem(obj);obj.status=obj.valorTotal>0&&faltanteViagem(obj)<=0?"paga":"pagar"}else{obj.parcelas=[]}if(obj.dataVolta&&obj.dataVolta<obj.data){alert("A data de volta não pode ser anterior à ida.");return}
  if(window.lerAcompForm)obj.acompanhantes=lerAcompForm();
  if(window.precoLer)Object.assign(obj,precoLer());
- {const velha=editId&&viagens.find(x=>x.id===editId);if(velha)["mala","proximaFixada","etiquetas","nota","despesas","cadeado"].forEach(k=>{if(velha[k]!==undefined&&obj[k]===undefined)obj[k]=velha[k]})}
+ {const velha=editId&&viagens.find(x=>x.id===editId);if(velha)["mala","proximaFixada","etiquetas","nota","despesas","cadeado","folder"].forEach(k=>{if(velha[k]!==undefined&&obj[k]===undefined)obj[k]=velha[k]})}
+ if(ideiaEmEdicao){const ii=ideias.find(x=>x.id===ideiaEmEdicao);if(ii&&ii.folder&&!obj.folder)obj.folder=ii.folder}
  if(editId) viagens=viagens.map(x=>x.id===editId?obj:x);else viagens.push(obj);
  save();const ideiaOrigem=ideiaEmEdicao;closeModal();if(ideiaOrigem){ideias=ideias.filter(x=>x.id!==ideiaOrigem);saveIdeias();renderIdeias()}render();
 };
@@ -1426,7 +1427,7 @@ $("ideiaSugestoes").addEventListener("click",e=>{
 $("ideiaSalvar").onclick=()=>{
  const destino=$("ideiaDestino").value.trim();
  if(!destino){$("ideiaDestino").focus();$("ideiaSugestoes").innerHTML=`<div class="empty">Digite um destino para salvar.</div>`;return}
- ideias.unshift({id:Date.now(),destino,cidade:ideiaSel?.cidade||ideiaFotoDados.cidade||"",lat:ideiaSel?.lat||"",lon:ideiaSel?.lon||"",obs:$("ideiaObs").value.trim(),criado:localDate(),data:ideiaFotoDados.data||"",dataVolta:ideiaFotoDados.dataVolta||"",hotel:ideiaFotoDados.hotel||"",valorTotal:ideiaFotoDados.valorTotal||"",parcelasMax:ideiaFotoDados.parcelasMax||"",horaSaida:ideiaFotoDados.horaSaida||"",horaVolta:ideiaFotoDados.horaVolta||"",localSaida:ideiaFotoDados.localSaida||"",tabela:ideiaFotoDados.tabela||null});ideiaFotoDados={};$("ideiaStatus").style.display="none";
+ ideias.unshift({id:Date.now(),destino,cidade:ideiaSel?.cidade||ideiaFotoDados.cidade||"",lat:ideiaSel?.lat||"",lon:ideiaSel?.lon||"",obs:$("ideiaObs").value.trim(),criado:localDate(),data:ideiaFotoDados.data||"",dataVolta:ideiaFotoDados.dataVolta||"",hotel:ideiaFotoDados.hotel||"",valorTotal:ideiaFotoDados.valorTotal||"",parcelasMax:ideiaFotoDados.parcelasMax||"",horaSaida:ideiaFotoDados.horaSaida||"",horaVolta:ideiaFotoDados.horaVolta||"",localSaida:ideiaFotoDados.localSaida||"",tabela:ideiaFotoDados.tabela||null,folder:window.__folderIdeia||""});window.__folderIdeia="";ideiaFotoDados={};$("ideiaStatus").style.display="none";
  saveIdeias();$("ideiaDestino").value="";$("ideiaObs").value="";$("ideiaSugestoes").innerHTML="";ideiaSel=null;renderIdeias();
 };
 $("listaIdeias").addEventListener("click",e=>{
@@ -1460,7 +1461,7 @@ function renderProximaViagem(t){
  const tipo={viagem:"Viagem",excursao:"Excursão",carro:"Carro",moto:"Moto",aviao:"Avião",onibus:"Ônibus",outro:"Outro"}[t.tipoViagem]||"Viagem";
  const ic=iconeViagem(t);
  const fixada=!!t.proximaFixada;
- box.innerHTML=`<div class="nextTripInner"><div><div class="nextTripName">${ic} ${esc(t.nome)}</div><div class="nextTripMeta">${window.faltamTexto?faltamTexto(t):""}📅 ${dataSem(t.data)}${t.horaSaida?" às "+esc(t.horaSaida):""}${t.dataVolta?" → "+dataSem(t.dataVolta)+(t.horaVolta?" às "+esc(t.horaVolta):""):""} • 📍 ${esc(t.cidade||"Destino não informado")} • ${tipo}</div></div><div class="nextTripActions"><button class="nextTripAction" type="button" data-mala="${t.id}" title="Mala" aria-label="Abrir a mala">🎒</button><button class="nextTripView" type="button" data-next-trip="${t.id}" title="Abrir viagem" aria-label="Abrir viagem">👁️</button><button class="nextTripAction danger" type="button" data-next-delete="${t.id}" title="Excluir esta viagem" aria-label="Excluir esta viagem">🗑️</button><button class="nextTripAction ${fixada?"saved":""}" type="button" data-next-save="${t.id}" title="${fixada?"Viagem fixada":"Fixar próxima viagem"}" aria-label="${fixada?"Viagem fixada":"Fixar próxima viagem"}">${fixada?"📌":"💾"}</button></div></div>${t.info?`<details class="obs infoViagem" style="margin-top:8px"><summary style="font-weight:800;cursor:pointer">📋 Informações da viagem</summary><div style="margin-top:6px;line-height:1.5">${esc(t.info).replace(/\n/g,"<br>")}</div></details>`:""}`;
+ box.innerHTML=`<div class="nextTripInner"><div><div class="nextTripName">${ic} ${esc(t.nome)}</div><div class="nextTripMeta">${window.faltamTexto?faltamTexto(t):""}📅 ${dataSem(t.data)}${t.horaSaida?" às "+esc(t.horaSaida):""}${t.dataVolta?" → "+dataSem(t.dataVolta)+(t.horaVolta?" às "+esc(t.horaVolta):""):""} • 📍 ${esc(t.cidade||"Destino não informado")} • ${tipo}</div></div><div class="nextTripActions"><button class="nextTripAction" type="button" data-mala="${t.id}" title="Mala" aria-label="Abrir a mala">🎒</button><button class="nextTripView" type="button" data-next-trip="${t.id}" title="Abrir viagem" aria-label="Abrir viagem">👁️</button><button class="nextTripAction danger" type="button" data-next-delete="${t.id}" title="Excluir esta viagem" aria-label="Excluir esta viagem">🗑️</button><button class="nextTripAction ${fixada?"saved":""}" type="button" data-next-save="${t.id}" title="${fixada?"Viagem fixada":"Fixar próxima viagem"}" aria-label="${fixada?"Viagem fixada":"Fixar próxima viagem"}">${fixada?"📌":"💾"}</button></div></div>${t.info?`<details class="obs infoViagem" style="margin-top:8px"><summary style="font-weight:800;cursor:pointer">📋 Informações da viagem</summary><div style="margin-top:6px;line-height:1.5">${esc(t.info).replace(/\n/g,"<br>")}</div></details>`:""}${t.folder?folderBotoesHTML(t.id,"viagem"):""}`;
 }
 /* Festas conhecidas: o mês costuma se repetir todo ano, mas as datas exatas mudam — sempre confirmar */
 const FESTAS=[
@@ -1585,7 +1586,7 @@ function card(t){
    ${window.chaveLinha?chaveLinha(t):""}
    ${window.etiquetaLinha?etiquetaLinha(t):""}
    ${festasNaViagem(t).map(f=>`<div class="festaAviso">🎉 No período da viagem costuma ter: <b>${esc(f.nome)}</b>. Confirme as datas.</div>`).join("")}
-   ${t.roteiro?`<div class="obs">🗺️ ${esc(t.roteiro)}</div>`:""}${t.obs?`<div class="obs">📝 ${esc(t.obs)}</div>`:""}${t.info?`<details class="obs infoViagem"><summary style="font-weight:800;cursor:pointer">📋 Informações da viagem</summary><div style="margin-top:6px;line-height:1.5">${esc(t.info).replace(/\n/g,"<br>")}</div></details>`:""}
+   ${t.roteiro?`<div class="obs">🗺️ ${esc(t.roteiro)}</div>`:""}${t.obs?`<div class="obs">📝 ${esc(t.obs)}</div>`:""}${t.info?`<details class="obs infoViagem"><summary style="font-weight:800;cursor:pointer">📋 Informações da viagem</summary><div style="margin-top:6px;line-height:1.5">${esc(t.info).replace(/\n/g,"<br>")}</div></details>`:""}${t.folder?folderBotoesHTML(t.id,"viagem"):""}
    <div class="tripBtns">
     <button class="btn secondary" type="button" data-action="edit" data-id="${t.id}">✏️ Editar</button>
     <button class="btn secondary" type="button" data-action="pagamentos" data-id="${t.id}">💳 Pagamentos</button>
@@ -3386,6 +3387,23 @@ function ligarSugestaoCidade(inp){
 $("parcelasAbas").addEventListener("focusout",e=>{const inp=e.target.closest("[data-aba-valor]");if(!inp)return;
  const i=Number(inp.dataset.abaValor),p=parcelasForm[i];if(!p)return;const v=Math.max(numBR(inp.value),0);
  if(Math.abs(v-numBR(p.valor))>0.004){p.valor=v;p.fixo=true;abaAberta=i;sincronizarParcelas(true)}});
+/* v15.24: guarda a foto do folder (da ideia e da viagem) e deixa ver e compartilhar */
+function folderBotoesHTML(id,tipo){return `<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn secondary" data-folder-ver="${id}" data-folder-tipo="${tipo}" style="padding:6px 12px" title="Ver o folder">🖼️ Folder</button><button type="button" class="btn secondary" data-folder-share="${id}" data-folder-tipo="${tipo}" style="padding:6px 12px" title="Compartilhar o folder">📤 Compartilhar</button></div>`}
+["ideiaFoto","ideiaGaleria"].forEach(idn=>{const el=$(idn);if(el)el.addEventListener("change",async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;window.__folderIdeia="";try{window.__folderIdeia="data:image/jpeg;base64,"+await fotoParaIA(f,1000)}catch(err){}})});
+function folderDe(tipo,id){const o=(tipo==="ideia"?ideias:viagens).find(x=>x.id===Number(id));return o&&o.folder?{src:o.folder,nome:(o.destino||o.nome||"folder")}:null}
+async function compartilharFolder(src,nome){
+ try{const blob=await (await fetch(src)).blob();const file=new File([blob],"folder-"+String(nome).replace(/[^\w\-]+/g,"-").slice(0,40)+".jpg",{type:"image/jpeg"});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:nome});return}
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=file.name;document.body.appendChild(a);a.click();a.remove();avisar("📥 Folder baixado (este aparelho não abre o compartilhar).")
+ }catch(err){if(err&&err.name!=="AbortError")avisar("Não consegui compartilhar o folder.")}}
+function verFolder(src,nome){
+ const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;gap:10px";
+ o.innerHTML=`<img src="${src}" alt="Folder" style="max-width:100%;max-height:80vh;border-radius:10px;object-fit:contain"><div style="display:flex;gap:10px"><button type="button" class="btn" id="fvShare">📤 Compartilhar</button><button type="button" class="btn secondary" id="fvFechar">Fechar</button></div>`;
+ document.body.appendChild(o);o.querySelector("#fvFechar").onclick=()=>o.remove();o.querySelector("#fvShare").onclick=()=>compartilharFolder(src,nome);o.addEventListener("click",e=>{if(e.target===o)o.remove()})}
+document.addEventListener("click",e=>{
+ const v=e.target.closest("[data-folder-ver]"),sh=e.target.closest("[data-folder-share]");const b=v||sh;if(!b)return;
+ e.preventDefault();e.stopPropagation();const f=folderDe(b.dataset.folderTipo,v?b.dataset.folderVer:b.dataset.folderShare);if(!f){avisar("Esse folder não está mais salvo.");return}
+ if(v)verFolder(f.src,f.nome);else compartilharFolder(f.src,f.nome)},true);
 /* v15.13: pergunta própria do app (aparece na tela; o celular não consegue esconder como faz com o confirm do navegador) */
 function pergunta(msg,ok){return new Promise(res=>{
  const cs=getComputedStyle(document.body);let bg=cs.backgroundColor;if(!bg||/rgba\(0, 0, 0, 0\)|transparent/.test(bg))bg="#fff";
@@ -4257,6 +4275,7 @@ renderIdeias=function(){
  document.querySelectorAll("#listaIdeias .ideaItem").forEach(it=>{
   const b=it.querySelector("[data-idea-edit]");if(!b)return;const id=Number(b.dataset.ideaEdit),i=ideias.find(x=>x.id===id);if(!i)return;
   const info=it.querySelector(".ideaInfo");if(info&&i.plano)info.insertAdjacentHTML("beforeend",planoResumoEnt(i.plano)+planoResumo(i.plano));
+  if(info&&i.folder)info.insertAdjacentHTML("beforeend",folderBotoesHTML(id,"ideia"));
   b.insertAdjacentHTML("beforebegin",`<button class="nextTripAction" type="button" data-plano-abrir="${id}" title="Planejar o pagamento" aria-label="Planejar o pagamento">💰</button><button class="nextTripAction" type="button" data-idea-salvar="${id}" title="Salvar como viagem" aria-label="Salvar como viagem">💾</button>`);
   if(planoAberto===id)it.insertAdjacentHTML("afterend",planoForm(i));
  });
@@ -4445,7 +4464,7 @@ function ideiaLimparVis(){const b=$("ideiaLimpar");if(b)b.style.display=($("idei
 ["ideiaDestino","ideiaObs"].forEach(id=>$(id).addEventListener("input",ideiaLimparVis));
 new MutationObserver(ideiaLimparVis).observe($("ideiaStatus"),{childList:true,characterData:true,subtree:true});
 $("ideiaSalvar").addEventListener("click",()=>setTimeout(ideiaLimparVis,50));
-$("ideiaLimpar").onclick=()=>{$("ideiaDestino").value="";$("ideiaObs").value="";$("ideiaSugestoes").innerHTML="";ideiaSel=null;ideiaFotoDados={};$("ideiaStatus").style.display="none";$("ideiaStatus").textContent="";ideiaLimparVis();avisar("🗑️ Leitura apagada. Pode ler o print de novo.")};
+$("ideiaLimpar").onclick=()=>{window.__folderIdeia="";$("ideiaDestino").value="";$("ideiaObs").value="";$("ideiaSugestoes").innerHTML="";ideiaSel=null;ideiaFotoDados={};$("ideiaStatus").style.display="none";$("ideiaStatus").textContent="";ideiaLimparVis();avisar("🗑️ Leitura apagada. Pode ler o print de novo.")};
 /* v10.6: IA também no post da viagem e na etiqueta da bagagem */
 function cartazParaPost(c){
  c=c||{};const ok=v=>typeof v==="string"&&v.trim()?v.trim():"";const dt=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||"")?v:"",hr=v=>/^\d{1,2}:\d{2}$/.test(v||"")?v.padStart(5,"0"):"";
